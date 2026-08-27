@@ -1,0 +1,45 @@
+import mongoose from "mongoose";
+
+const UserSchema = new mongoose.Schema(
+    {
+        name: {
+            type: String,
+            trim: true,
+            required: true
+        },
+        email: {
+            type: String,
+            trim: true,
+            required: true,
+            unique: true
+        },
+        password: {
+            type: String,
+            trim: true,
+            required: true
+        },
+        role: {
+            type: String,
+            enum: ["professor", "monitor", "diretor", "gremio", "admin"]
+        },
+        subject: {
+            type: String,
+            trim: true,
+            required: function() {
+                return this.role === "professor"
+            }
+        },
+        status: {
+            type: Boolean,
+            trim: true,
+            enum: [true, false],
+            default: true
+        }
+    },
+    {
+        collection: user,
+        timestamps: true
+    }
+)
+
+export default mongoose.model("User", UserSchema)
