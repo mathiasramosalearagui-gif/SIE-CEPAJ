@@ -2,6 +2,7 @@ import dotenv from 'dotenv'
 import express from 'express'
 import cors from 'cors'
 import connectDB from "./config/db.js"
+import authRoutes from "./routes/authRoutes.js"
 
 dotenv.config()
 
@@ -14,6 +15,8 @@ app.use(express.json())
 app.get("/", (req, res) => {
     res.json("API of SIE is enabled")
 })
+
+app.use("/auth", authRoutes)
 
 const startServer = async () => {
     try {
