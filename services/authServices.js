@@ -3,9 +3,9 @@ import bcrypt from "bcryptjs"
 import jwt from "jsonewbtoken"
 
 const register = async (data) => {
-    const { name, email, password, role, subject, status } = data;
-    if (!name || !email || !password || !role) {
-        throw new Error("The name, email, password and role are required.")
+    const { name, email, password, role, subject, status, days } = data;
+    if (!name || !email || !password || !role || !days) {
+        throw new Error("The name, email, password, days and role are required.")
     }
 
     if (!status) {
@@ -30,7 +30,8 @@ const register = async (data) => {
             password: hashPassword,
             role,
             subject: subject || "Is not teacher.",
-            status
+            status,
+            days
         }
     )
 
@@ -39,7 +40,8 @@ const register = async (data) => {
         email: user.email,
         name: user.name,
         role: user.role,
-        status: user.status
+        status: user.status,
+        days: user.days
     }
 }
 
@@ -79,7 +81,8 @@ const login = async (data) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        status: user.status
+        status: user.status,
+        days: user.days
     },
     token
 }

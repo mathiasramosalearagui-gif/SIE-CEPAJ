@@ -34,6 +34,10 @@ const UserSchema = new mongoose.Schema(
             trim: true,
             enum: [true, false],
             default: true
+        },
+        days: {
+            type: Array,
+            trim: true
         }
     },
     {
