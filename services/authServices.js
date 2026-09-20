@@ -1,6 +1,6 @@
 import User from "../models/User.js"
 import bcrypt from "bcryptjs"
-import jwt from "jsonewbtoken"
+import jwt from "jsonwebtoken"
 
 const register = async (data) => {
     const { name, email, password, role, subject, status, days } = data;
@@ -65,7 +65,7 @@ const login = async (data) => {
         throw new Error("The email or password is incorrect.")
     }
 
-    const token = jwt.sing(
+    const token = jwt.sign(
         {
             _id: user._id,
             role: user.role

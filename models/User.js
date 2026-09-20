@@ -41,7 +41,7 @@ const UserSchema = new mongoose.Schema(
         }
     },
     {
-        collection: user,
+        collection: "user",
         timestamps: true
     }
 )
