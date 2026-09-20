@@ -38,6 +38,12 @@ const UserSchema = new mongoose.Schema(
         days: {
             type: Array,
             trim: true
+        },
+        preference: {
+            type: String,
+            enum: ["ligth-classic", "dark-classic", "focus"],
+            default: "ligth-classic",
+            trim: true
         }
     },
     {
