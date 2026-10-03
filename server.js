@@ -4,6 +4,7 @@ import cors from 'cors'
 import connectDB from "./config/db.js"
 import authRoutes from "./routes/authRoutes.js"
 import userRoutes from "./routes/userRoutes.js"
+import requestRoutes from "./routes/requestRoutes.js"
 
 dotenv.config()
 
@@ -19,6 +20,7 @@ app.get("/", (req, res) => {
 
 app.use("/auth", authRoutes)
 app.use("/user", userRoutes)
+app.use("/request", requestRoutes)
 
 const startServer = async () => {
     try {

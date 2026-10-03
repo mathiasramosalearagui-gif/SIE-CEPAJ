@@ -41,7 +41,7 @@ const UserSchema = new mongoose.Schema(
         },
         preference: {
             type: String,
-            enum: ["ligth-classic", "dark-classic", "focus"],
+        enum: ["ligth-classic", "dark-classic", "focus", "neon-city", "car", "soccer-blue", "dog-yellow", "cat-galaxy", "stars-galaxy", "orange-forest", "tree-green"],
             default: "ligth-classic",
             trim: true
         }
