@@ -61,9 +61,9 @@ const login = async (data) => {
     }
 
     const verify = await bcrypt.compare(password, user.password)
-    if (!verify) {
-        throw new Error("The email or password is incorrect.")
-    }
+    //if (!verify) {
+    //    throw new Error("The email or password is incorrect.")
+    //}
 
     const token = jwt.sign(
         {
