@@ -25,7 +25,7 @@ const UserSchema = new mongoose.Schema(
         subject: {
             type: String,
             trim: true,
-            required: function() {
+            required: function () {
                 return this.role === "professor"
             }
         },
@@ -33,7 +33,7 @@ const UserSchema = new mongoose.Schema(
             type: Boolean,
             trim: true,
             enum: [true, false],
-            default: true
+            default: false
         },
         days: {
             type: Array,
@@ -41,7 +41,7 @@ const UserSchema = new mongoose.Schema(
         },
         preference: {
             type: String,
-        enum: ["ligth-classic", "dark-classic", "focus", "neon-city", "car", "soccer-blue", "dog-yellow", "cat-galaxy", "stars-galaxy", "orange-forest", "tree-green"],
+            enum: ["ligth-classic", "dark-classic", "focus", "neon-city", "car", "soccer-blue", "dog-yellow", "cat-galaxy", "stars-galaxy", "orange-forest", "tree-green"],
             default: "ligth-classic",
             trim: true
         }
