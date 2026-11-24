@@ -5,6 +5,7 @@ import connectDB from "./config/db.js"
 import authRoutes from "./routes/authRoutes.js"
 import userRoutes from "./routes/userRoutes.js"
 import requestRoutes from "./routes/requestRoutes.js"
+import adminRoutes from "./routes/adminRoutes.js"
 
 dotenv.config()
 
@@ -21,6 +22,7 @@ app.get("/", (req, res) => {
 app.use("/auth", authRoutes)
 app.use("/user", userRoutes)
 app.use("/request", requestRoutes)
+app.use("/admin", adminRoutes)
 
 const startServer = async () => {
     try {
