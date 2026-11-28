@@ -1,82 +1,89 @@
 import User from "../models/User.js";
-import bcrypt from "bcryptjs"
+import bcrypt from "bcryptjs";
 
 const updateUser = async (userId, data) => {
+    // 1. Remove campos que não devem ser alterados diretamente pelo usuário
     delete data.role;
     delete data.password;
     delete data.status;
 
-    if (data.email) {
-        const emailExicts = await User.findOne({
+    // 2. Busca o usuário atual para checagens de regras e perfil
+    const currentUser = await User.findById(userId);
+    if (!currentUser) {
+        throw new Error("User not found.");
+    }
+
+    // 3. Se o e-mail foi alterado, checa duplicidade com outros usuários
+    if (data.email && data.email !== currentUser.email) {
+        const emailExists = await User.findOne({
             email: data.email,
             _id: { $ne: userId }
-        })
+        });
 
-        if (emailExicts) {
-            throw new Error("Already exicts a user with this email.")
+        if (emailExists) {
+            throw new Error("Already exists a user with this email.");
         }
     }
 
-    const user = await User.findByIdAndUpdate(userId, data, {
-        new: true,
-        runValidators: true
-    })
-
-    if (!user) {
-        throw new Error("User dont find.")
+    // 4. Validações opcionais específicas por papel
+    if (currentUser.role === "professor" && data.subject !== undefined && !data.subject) {
+        throw new Error("The subject is required for teachers.");
     }
 
-    const {name, email, days, subject, preference} = data
-
-    if (!name || !email || !days) {
-        throw new Error("The name, email and days are required.")
-    }
-    
-    if (!preference) {
-        preference = "ligth-classic"
+    if (currentUser.role === "monitor" && data.days !== undefined && (!Array.isArray(data.days) || data.days.length === 0)) {
+        throw new Error("Days are required for monitors.");
     }
 
-    if (userId.role == "professor" && !subject){
-        throw new Error("The subject is required if you is teacher")
-    }
+    // 5. Atualiza uma única vez no banco com os campos enviados e devolve o usuário atualizado
+    const userUpdated = await User.findByIdAndUpdate(
+        userId,
+        { $set: data },
+        { new: true, runValidators: true }
+    );
 
-    const userUpdated = await User.findByIdAndUpdate(userId, data)
-
-    return userUpdated
-}
+    return userUpdated;
+};
 
 const getMe = async (userId) => {
-    const user = await User.findById(userId)
+    const user = await User.findById(userId);
     if (!user) {
-        throw new Error("User dont found.")
+        throw new Error("User not found.");
     }
 
-    return user
-}
+    return user;
+};
 
 const updatePassword = async (userId, data) => {
-    const user = await User.findById(userId)
+    const user = await User.findById(userId);
     if (!user) {
-        throw new Error("User dont found.")
+        throw new Error("User not found.");
     }
 
-    const {password} = data
-    const newPassword = await bcrypt.hash(password, 10)
-
-    if (!newPassword) {
-        throw new Error("Password is required.")
+    const { password, currentPassword } = data;
+    if (!password) {
+        throw new Error("Password is required.");
     }
 
-    const newUser = await User.findByIdAndUpdate(userId, {password: newPassword})
-    if (!newUser) {
-        throw new Error("Nor is possible update the password.")
+    // Se você quiser conferir a senha atual antes de salvar a nova:
+    if (currentPassword) {
+        const isMatch = await bcrypt.compare(currentPassword, user.password);
+        if (!isMatch) {
+            throw new Error("Current password is incorrect.");
+        }
     }
 
-    return newUser
-}
+    const newPassword = await bcrypt.hash(password, 10);
+    const updatedUser = await User.findByIdAndUpdate(
+        userId,
+        { password: newPassword },
+        { new: true }
+    );
+
+    return updatedUser;
+};
 
 export default {
     updateUser,
     getMe,
     updatePassword
-}
+};

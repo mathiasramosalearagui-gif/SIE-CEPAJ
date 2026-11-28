@@ -2,38 +2,47 @@ import User from "../models/User.js"
 import bcrypt from "bcryptjs"
 import jwt from "jsonwebtoken"
 
+const PUBLIC_ROLES = ["professor", "monitor", "diretor"]
+
 const register = async (data) => {
-    const { name, email, password, role, subject, status, days } = data;
-    if (!name || !email || !password || !role || !days) {
-        throw new Error("The name, email, password, days and role are required.")
+    const name = data.name?.trim()
+    const email = data.email?.trim().toLowerCase()
+    const { password, role, subject } = data
+    const days = Array.isArray(data.days) ? data.days : []
+
+    if (!name || !email || !password || !role) {
+        throw new Error("The name, email, password and role are required.")
     }
 
-    if (!status) {
-        throw new Error("The status need is 'true'.")
+    if (password.length < 6) {
+        throw new Error("The password must contain at least 6 characters.")
     }
 
-    if (role == "professor" && !subject) {
-        throw new Error("In case of teacher, the subject is required")
+    // Impede que alguém crie um admin pelo cadastro público.
+    if (!PUBLIC_ROLES.includes(role)) {
+        throw new Error("Invalid role.")
     }
 
-    const userExists = await User.findOne({ email: email })
+    if (role === "professor" && !subject?.trim()) {
+        throw new Error("In case of teacher, the subject is required.")
+    }
+
+    const userExists = await User.findOne({ email })
     if (userExists) {
-        throw new Error("User already exists")
+        throw new Error("User already exists.")
     }
 
     const hashPassword = await bcrypt.hash(password, 10)
 
-    const user = await User.create(
-        {
-            name,
-            email,
-            password: hashPassword,
-            role,
-            subject: subject || "Is not teacher.",
-            status,
-            days
-        }
-    )
+    const user = await User.create({
+        name,
+        email,
+        password: hashPassword,
+        role,
+        subject: role === "professor" ? subject.trim() : "Is not teacher.",
+        status: true,
+        days: role === "monitor" ? days : []
+    })
 
     return {
         _id: user._id,
@@ -46,14 +55,16 @@ const register = async (data) => {
 }
 
 const login = async (data) => {
-    const {email, password} = data;
+    const email = data.email?.trim().toLowerCase()
+    const { password } = data
+
     if (!email || !password) {
-        throw new Error("The email and password are required")
+        throw new Error("The email and password are required.")
     }
 
-    const user = await User.findOne({ email: email }).select("+password")
+    const user = await User.findOne({ email }).select("+password")
     if (!user) {
-        throw new Error("User dont find.")
+        throw new Error("The email or password is incorrect.")
     }
 
     if (!user.status) {
@@ -61,11 +72,11 @@ const login = async (data) => {
     }
 
     const verify = await bcrypt.compare(password, user.password)
-    //if (!verify) {
-    //    throw new Error("The email or password is incorrect.")
-    //}
+    if (!verify) {
+        throw new Error("The email or password is incorrect.")
+    }
 
-    const token = jwt.sign(
+    return jwt.sign(
         {
             _id: user._id,
             role: user.role
@@ -75,16 +86,6 @@ const login = async (data) => {
             expiresIn: "1d"
         }
     )
-
-    return {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        status: user.status,
-        days: user.days
-    },
-    token
 }
 
 export default {

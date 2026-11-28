@@ -16,7 +16,7 @@ const createRequest = async (data, userId) => {
     const request = await Request.create(
         {
             professor: professor,
-            monitor: "",
+            monitor: null,
             classroom: classroom,
             description: description,
             status: status
@@ -26,35 +26,54 @@ const createRequest = async (data, userId) => {
 }
 
 const updateRequest = async (data, userId, requestId) => {
-    const { classroom, description, status } = data
-    if (!classroom || !description || !status) {
-        throw new Error("Sorry, is need to have classroom, description and status.")
-    }
-    const request = await Request.findById(requestId)
-    if (!request) {
-        throw new Error("Request dont find. Sorry.")
-    }
-    if (request.status == "Concluída") {
-        throw new Error("Is not possible update request already finished.")
+    const classroom = typeof data.classroom === "string"
+        ? data.classroom.trim()
+        : ""
+
+    const description = typeof data.description === "string"
+        ? data.description.trim()
+        : ""
+
+    if (!classroom || !description) {
+        throw new Error("The classroom and description are required.")
     }
 
     const user = await User.findById(userId)
     if (!user) {
         throw new Error("User dont find.")
     }
+
     if (!user.status) {
         throw new Error("Sorry, you cant use this function, call with the team.")
     }
 
-    if (!request.professor.equals(userId)) {
+    const request = await Request.findById(requestId)
+    if (!request) {
+        throw new Error("Request dont find. Sorry.")
+    }
+
+    if (!request.professor.equals(user._id)) {
         throw new Error("Sorry, only who made the request can update the request.")
     }
 
-    const requestUpdated = await Request.findByIdAndUpdate(requestId, {
-        classroom: classroom,
-        description: description,
-        status: status
-    })
+    // Aceito ou concluído não pode voltar para Pendente nem ser editado.
+    if (request.status !== "Pendente") {
+        throw new Error("Only pending requests can be updated.")
+    }
+
+    const requestUpdated = await Request.findByIdAndUpdate(
+        requestId,
+        {
+            $set: {
+                classroom,
+                description
+            }
+        },
+        {
+            new: true,
+            runValidators: true
+        }
+    )
 
     return requestUpdated
 }
@@ -89,12 +108,16 @@ const acceptRequest = async (userId, requestId) => {
 
 const listRequest = async () => {
     const allRequest = await Request.find()
+        .populate("professor", "name email")
+        .populate("monitor", "name email");
+
     if (!allRequest) {
-        throw new Error("Didnt find request.")
+        throw new Error("Didnt find request.");
     }
 
-    return allRequest
-}
+    return allRequest;
+};
+
 
 const finishRequest = async (userId, requestId) => {
     const user = await User.findById(userId)
@@ -144,22 +167,27 @@ const listRequestSpecif = async (requestId, userId) => {
 }
 
 const myRequests = async (userId) => {
-    const user = await User.findById(userId)
+    const user = await User.findById(userId);
     if (!user) {
-        throw new Error("Sorry, didnt find you.")
+        throw new Error("Sorry, didnt find you.");
     }
     if (!user.status) {
-        throw new Error("Sorry, you cant access this route.")
+        throw new Error("Sorry, you cant access this route.");
     }
+
     if (user.role == "monitor") {
         const requests = await Request.find({ monitor: userId })
-        return requests
+            .populate("professor", "name email")
+            .populate("monitor", "name email");
+        return requests;
     } else if (user.role == "professor") {
         const requests = await Request.find({ professor: userId })
-        return requests
+            .populate("professor", "name email")
+            .populate("monitor", "name email");
+        return requests;
     }
     return "Sorry, this route is only for monitors and teachers";
-}
+};
 
 export default {
     createRequest,

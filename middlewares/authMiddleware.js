@@ -1,50 +1,52 @@
 import User from "../models/User.js";
-import jwt from "jsonwebtoken"
+import jwt from "jsonwebtoken";
 
 const authenticate = async (req, res, next) => {
     try {
-        const authorization = req.headers.authorization
+        const authorization = req.headers.authorization;
 
         if (!authorization) {
-            throw res.status(401).json({ message: "The token is required"})
+            return res.status(401).json({ message: "The token is required." });
         }
 
-        const parts = authorization.split(" ")
+        const parts = authorization.split(" ");
         if (parts.length !== 2) {
-            throw res.status(401).json({
-                message: "The token is incorrect."
-            })
+            return res.status(401).json({ message: "The token is incorrect." });
         }
 
-        const [scheme, token] = parts
+        const [scheme, token] = parts;
         if (scheme !== "Bearer") {
-            throw res.status(401).json(
-                {
-                    message: "The token is not correct."
-                }
-            )
+            return res.status(401).json({ message: "The token is not correct." });
         }
-        const decoded = jwt.verify(token, process.env.JWT_SECRET)
 
-        const user = await User.findById(decoded._id)
+        // Dica: caso queira ver no terminal exatamente o que está chegando:
+        // console.log("Token recebido:", token);
+
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+        // Suporta tanto decoded._id quanto decoded.id
+        const userId = decoded._id || decoded.id;
+        const user = await User.findById(userId);
+
         if (!user) {
-            throw res.status(404).json({ message: "User dont found."})
+            return res.status(404).json({ message: "User not found." });
         }
 
-        if(!user.status) {
-            throw res.status(401).json(
-                {
-                    message: "The user is not active. Please into contact with the school administration."
-                }
-            )
+        if (!user.status) {
+            return res.status(401).json({
+                message: "The user is not active. Please contact the school administration."
+            });
         }
 
         req.user = user;
-
-        next()
+        next();
     } catch (error) {
-        next(error)
+        // Se o token for malformado, inválido ou expirado, responde com 401 amigável
+        if (error.name === "JsonWebTokenError" || error.name === "TokenExpiredError") {
+            return res.status(401).json({ message: "Token invalid or expired." });
+        }
+        next(error);
     }
-}
+};
 
 export default authenticate;

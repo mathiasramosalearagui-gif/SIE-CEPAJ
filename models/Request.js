@@ -10,7 +10,8 @@ const RequestSchema = new mongoose.Schema(
         },
         monitor: {
             type: String,
-            ref: "User"
+            ref: "User",
+            default: null
         },
         classroom: {
             type: String,
